@@ -42,7 +42,17 @@ using DiffEqParamEstim, SciMLBase, Test
         grad = zeros(Float32, 1)
         observed = reshape(data[2:end], 1, :)
         predicted = reshape(predictions[2:end], 1, :)
-        l2lossgradient!(grad, predicted, observed, [ones(Float32, 1, 3)], 1)
-        @test only(grad) == -2.0f0 * (-2.0f0 + 3.0f0)
+        for sensitivity in (Float32[1 1 1], Float32[Inf 1 1])
+            @test begin
+                l2lossgradient!(grad, predicted, observed, [sensitivity], 1)
+                only(grad)
+            end == -2.0f0 * (-2.0f0 + 3.0f0)
+        end
+    end
+
+    @testset "Missing contribution types" begin
+        @test DiffEqParamEstim._l2_residual(missing, 2.0f0) === 0.0f0
+        @test DiffEqParamEstim._l2_weighted_square(missing, 2.0f0, Inf32) === 0.0f0
+        @test DiffEqParamEstim._l2_weighted_difference(1.0f0, missing, 2.0f0, 1.0f0, Inf32) === 0.0f0
     end
 end

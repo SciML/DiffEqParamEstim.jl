@@ -496,6 +496,7 @@ function l2lossgradient!(grad, sol, data, sensitivities, num_p)
     my_grad = @. 2 * _l2_residual(data, sol)
     K = size(my_grad, 2)
     for k in 1:K, i in 1:num_p, j in 1:data_x_size
+        ismissing(data[j, k]) && continue
         grad[i] -= my_grad[j, k] * sensitivities[i][j, k]
     end
     return
