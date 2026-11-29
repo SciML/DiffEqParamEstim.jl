@@ -79,8 +79,9 @@ end
 
 An optimized L2-distance loss for fitting a differential equation solution to
 data. Calling the loss with a solution `sol` returns the weighted sum of
-squared residuals between `sol` and `data` at `t`. It returns `Inf` when the
-solution has an unsuccessful return code.
+squared residuals between `sol` and `data` at `t`. Residuals at missing
+observations and first differences that use a missing observation are skipped.
+It returns `Inf` when the solution has an unsuccessful return code.
 
 # Arguments
 
@@ -128,6 +129,19 @@ struct L2Loss{T, D, U, W, G, B} <: DiffEqBase.DECostFunction
     du_buf::B
 end
 
+@inline _l2_residual(observed, predicted) = ismissing(observed) ? zero(predicted) : observed - predicted
+
+@inline function _l2_weighted_square(observed, predicted, weight)
+    return ismissing(observed) ? zero(predicted) : (observed - predicted)^2 * weight
+end
+
+@inline function _l2_weighted_difference(observed, previous_observed, predicted, previous_predicted, weight)
+    if ismissing(observed) || ismissing(previous_observed)
+        return zero(predicted)
+    end
+    return weight * (observed - previous_observed - predicted + previous_predicted)^2
+end
+
 function (f::L2Loss)(sol::SciMLBase.AbstractNoTimeSolution)
     data = f.data
     weight = f.data_weight
@@ -147,14 +161,14 @@ function (f::L2Loss)(sol::SciMLBase.AbstractNoTimeSolution)
     solu = sol.u
     if weight === nothing
         @inbounds for i in 1:length(solu)
-            sumsq += (data[i] - solu[i])^2
+            sumsq += _l2_residual(data[i], solu[i])^2
         end
     else
         @inbounds for i in 1:length(solu)
             if weight isa Real
-                sumsq = sumsq + ((data[i] - solu[i])^2) * weight
+                sumsq += _l2_weighted_square(data[i], solu[i], weight)
             else
-                sumsq = sumsq + ((data[i] - solu[i])^2) * weight[i]
+                sumsq += _l2_weighted_square(data[i], solu[i], weight[i])
             end
         end
     end
@@ -181,25 +195,17 @@ function (f::L2Loss)(sol::SciMLBase.AbstractSciMLSolution)
     if weight === nothing
         @inbounds for i in 1:nsteps
             for j in 1:length(sol.u[i])
-                sumsq += (data[j, i] - sol[j, i])^2
+                sumsq += _l2_residual(data[j, i], sol[j, i])^2
             end
             if diff_weight !== nothing && i != 1
                 for j in 1:length(sol.u[i])
                     if diff_weight isa Real
-                        sumsq += diff_weight *
-                            (
-                            (
-                                data[j, i] - data[j, i - 1] - sol[j, i] +
-                                    sol[j, i - 1]
-                            )^2
+                        sumsq += _l2_weighted_difference(
+                            data[j, i], data[j, i - 1], sol[j, i], sol[j, i - 1], diff_weight
                         )
                     else
-                        sumsq += diff_weight[j, i] *
-                            (
-                            (
-                                data[j, i] - data[j, i - 1] - sol[j, i] +
-                                    sol[j, i - 1]
-                            )^2
+                        sumsq += _l2_weighted_difference(
+                            data[j, i], data[j, i - 1], sol[j, i], sol[j, i - 1], diff_weight[j, i]
                         )
                     end
                 end
@@ -209,30 +215,22 @@ function (f::L2Loss)(sol::SciMLBase.AbstractSciMLSolution)
         @inbounds for i in 1:nsteps
             if weight isa Real
                 for j in 1:length(sol.u[i])
-                    sumsq = sumsq + ((data[j, i] - sol[j, i])^2) * weight
+                    sumsq += _l2_weighted_square(data[j, i], sol[j, i], weight)
                 end
             else
                 for j in 1:length(sol.u[i])
-                    sumsq = sumsq + ((data[j, i] - sol[j, i])^2) * weight[j, i]
+                    sumsq += _l2_weighted_square(data[j, i], sol[j, i], weight[j, i])
                 end
             end
             if diff_weight !== nothing && i != 1
                 for j in 1:length(sol.u[i])
                     if diff_weight isa Real
-                        sumsq += diff_weight *
-                            (
-                            (
-                                data[j, i] - data[j, i - 1] - sol[j, i] +
-                                    sol[j, i - 1]
-                            )^2
+                        sumsq += _l2_weighted_difference(
+                            data[j, i], data[j, i - 1], sol[j, i], sol[j, i - 1], diff_weight
                         )
                     else
-                        sumsq += diff_weight[j, i] *
-                            (
-                            (
-                                data[j, i] - data[j, i - 1] - sol[j, i] +
-                                    sol[j, i - 1]
-                            )^2
+                        sumsq += _l2_weighted_difference(
+                            data[j, i], data[j, i - 1], sol[j, i], sol[j, i - 1], diff_weight[j, i]
                         )
                     end
                 end
@@ -495,8 +493,7 @@ l2lossgradient!(grad, zeros(1, 2), ones(1, 2), sensitivities, 1)
 function l2lossgradient!(grad, sol, data, sensitivities, num_p)
     fill!(grad, 0.0)
     data_x_size = size(data, 1)
-    my_grad = @. 2 * (data - sol)
-    u0len = length(data[1])
+    my_grad = @. 2 * _l2_residual(data, sol)
     K = size(my_grad, 2)
     for k in 1:K, i in 1:num_p, j in 1:data_x_size
         grad[i] -= my_grad[j, k] * sensitivities[i][j, k]
