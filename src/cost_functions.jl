@@ -470,8 +470,9 @@ parameters and write it into `grad`.
 Given a solution `sol`, the target `data`, and the parameter `sensitivities`
 (where `sensitivities[i]` is the derivative of the solution with respect to
 parameter `i`), this accumulates
-`grad[i] -= sum(2 * (data - sol) .* sensitivities[i])` over all state components
-and timepoints. `grad` is zeroed before accumulation. Returns `nothing`.
+`grad[i] -= sum(2 * (data - sol) .* sensitivities[i])` over state components
+and timepoints with observed data. `grad` is zeroed before accumulation.
+Returns `nothing`.
 
 # Arguments
 
