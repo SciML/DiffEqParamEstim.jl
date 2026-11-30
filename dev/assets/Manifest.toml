@@ -580,7 +580,7 @@ weakdeps = ["Optim", "ReverseDiff"]
 deps = ["CommonSolve", "Dierckx", "DiffEqBase", "Distributions", "LinearAlgebra", "PenaltyFunctions", "PreallocationTools", "PrecompileTools", "RecursiveArrayTools", "SciMLBase", "Statistics", "StatsAPI"]
 path = "/home/runner/_work/DiffEqParamEstim.jl/DiffEqParamEstim.jl"
 uuid = "1130ab10-4a5a-5621-a13d-e4788d82bd4c"
-version = "2.6.2"
+version = "2.7.0"
 
 [[deps.DiffResults]]
 deps = ["StaticArraysCore"]
@@ -1412,10 +1412,10 @@ version = "1.4.1"
 
 [[deps.Latexify]]
 deps = ["Format", "Ghostscript_jll", "InteractiveUtils", "LaTeXStrings", "MacroTools", "Markdown", "OrderedCollections", "Requires"]
-git-tree-sha1 = "4fdaae213cf482f9a67c198b227a09330fc379b4"
+git-tree-sha1 = "7dae52366a4ee711e1d1f453247efea2cb347838"
 registries = "General"
 uuid = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
-version = "0.16.16"
+version = "0.16.17"
 
     [deps.Latexify.extensions]
     DataFramesExt = "DataFrames"
