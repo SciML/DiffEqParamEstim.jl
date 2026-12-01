@@ -87,6 +87,18 @@ function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
         T1 = construct_t1(_t, tpoints)
         T2 = construct_t2(_t, tpoints)
         W = construct_w(_t, tpoints, h, kernel)
+        # A weighted quadratic Vandermonde design needs three distinct times
+        # with nonzero weights.
+        supported_times(W) = unique(t for (t, w) in zip(tpoints, W.diag) if !iszero(w))
+        if length(supported_times(W)) < 3 && length(unique(tpoints)) >= 3
+            bandwidth = h
+            while true
+                bandwidth *= 2
+                isfinite(bandwidth) || throw(ArgumentError("cannot recover a full-rank local fit at time $(_t)"))
+                W = construct_w(_t, tpoints, bandwidth, kernel)
+                length(supported_times(W)) >= 3 && break
+            end
+        end
         mul!(Wd, W, data')
         mul!(WT1, W, T1)
         mul!(WT2, W, T2)
