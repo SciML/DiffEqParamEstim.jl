@@ -75,3 +75,30 @@ DiffEqParamEstim.calckernel(::NearZeroCenterWeight, t) = iszero(t) ? 1.0e-130 : 
     @test fit.estimated_solution[1, 1] ≈ 1.0
     @test fit.estimated_derivative[1, 1] ≈ 2.0
 end
+
+mutable struct CenterOnlyKernel <: DiffEqParamEstim.CollocationKernel
+    calls::Int
+end
+function DiffEqParamEstim.calckernel(kernel::CenterOnlyKernel, t)
+    kernel.calls += 1
+    return iszero(t) ? one(t) : zero(t)
+end
+
+@testset "Bandwidth recovery limits" begin
+    @testset "Signed-zero timestamps" begin
+        times = [-0.0, 0.0, 0.5, 10.0]
+        data = reshape(1 .+ 2 .* times, 1, :)
+        prob = ODEProblem((u, p, t) -> p, [1.0], (0.0, 10.0), [2.0])
+        fit = two_stage_objective(prob, times, data).f
+        @test maximum(abs, fit.estimated_derivative .- 2) < 1.0e-12
+    end
+
+    @testset "Center-only kernel" begin
+        times = [0.0, 1.0, 2.0]
+        data = [1.0 3.0 5.0]
+        prob = ODEProblem((u, p, t) -> p, [1.0], (0.0, 2.0), [2.0])
+        kernel = CenterOnlyKernel(0)
+        @test_throws ArgumentError two_stage_objective(prob, times, data; kernel)
+        @test kernel.calls <= 12
+    end
+end
