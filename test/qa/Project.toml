@@ -1,0 +1,9 @@
+[deps]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+DiffEqParamEstim = "1130ab10-4a5a-5621-a13d-e4788d82bd4c"
+SciMLTesting = "09d9d899-5365-40a9-917a-5f67fddea283"
+
+[compat]
+Aqua = "0.8"
+SciMLTesting = "2.4"
+julia = "1.10"

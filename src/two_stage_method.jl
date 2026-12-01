@@ -1,126 +1,209 @@
-export TwoStageCost, two_stage_method
+export TwoStageCost, two_stage_objective
 
+"""
+    TwoStageCost(cost_function, estimated_solution, estimated_derivative) -> TwoStageCost
 
-struct TwoStageCost{F,F2,D} <: Function
-  cost_function::F
-  cost_function2::F2
-  estimated_solution::D
-  estimated_derivative::D
+The callable cost object produced by [`two_stage_objective`](@ref).
+
+Calling a `TwoStageCost` on a parameter vector `p` forwards to
+`cost_function(p, _p)`, which measures how well the differential equation's
+right-hand side evaluated at the collocation-smoothed solution matches the
+collocation-smoothed derivative. The smoothed trajectory and its derivative are
+stored so they can be inspected after construction.
+
+# Fields
+
+- `cost_function::F`: the underlying cost closure with signature
+  `(p, _p = nothing)`.
+- `estimated_solution::D`: the kernel-smoothed state trajectory at the
+  collocation points.
+- `estimated_derivative::D`: the kernel-smoothed state derivative at the
+  collocation points.
+
+# Examples
+
+```julia
+cost = TwoStageCost((p, _) -> sum(abs2, p), [1.0], [0.0])
+value = cost([1.0])
+```
+"""
+struct TwoStageCost{F, D} <: Function
+    cost_function::F
+    estimated_solution::D
+    estimated_derivative::D
 end
 
-(f::TwoStageCost)(p) = f.cost_function(p)
-(f::TwoStageCost)(p,g) = f.cost_function2(p,g)
+(f::TwoStageCost)(p, _p = nothing) = f.cost_function(p, _p)
 
-function decide_kernel(kernel)
+decide_kernel(kernel::CollocationKernel) = kernel
+function decide_kernel(kernel::Symbol)
     if kernel == :Epanechnikov
-        return Epanechnikov_kernel
+        return EpanechnikovKernel()
     elseif kernel == :Uniform
-        return Uniform_kernel
+        return UniformKernel()
     elseif kernel == :Triangular
-        return Triangular_kernel
+        return TriangularKernel()
     elseif kernel == :Quartic
-      return Quartic_Kernel
+        return QuarticKernel()
     elseif kernel == :Triweight
-      return Triweight_Kernel
+        return TriweightKernel()
     elseif kernel == :Tricube
-      return Tricube_Kernel
+        return TricubeKernel()
     elseif kernel == :Gaussian
-      return Gaussian_Kernel
+        return GaussianKernel()
     elseif kernel == :Cosine
-      return Cosine_Kernel
+        return CosineKernel()
     elseif kernel == :Logistic
-      return Logistic_Kernel
+        return LogisticKernel()
     elseif kernel == :Sigmoid
-      return Sigmoid_Kernel
+        return SigmoidKernel()
     else
-      return Silverman_Kernel
+        return SilvermanKernel()
     end
 end
 
-
-function construct_t1(t,tpoints)
-    T1 = []
-    for i in 1:length(tpoints)
-        push!(T1,[1 tpoints[i]-t])
-    end
-    foldl(vcat,T1)
+function construct_t1(t, tpoints)
+    return hcat(ones(eltype(tpoints), length(tpoints)), tpoints .- t)
 end
-function construct_t2(t,tpoints)
-    T2 = []
-    for i in 1:length(tpoints)
-        push!(T2,[1 tpoints[i]-t (tpoints[i]-t)^2])
-    end
-    foldl(vcat,T2)
+function construct_t2(t, tpoints)
+    return hcat(ones(eltype(tpoints), length(tpoints)), tpoints .- t, (tpoints .- t) .^ 2)
 end
-function construct_w(t,tpoints,h,kernel_function)
+function construct_w(t, tpoints, h, kernel)
+    W = @. calckernel((kernel,), (tpoints - t) / h) / h
+    return Diagonal(W)
+end
+function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
+    _one = oneunit(first(data))
+    _zero = zero(first(data))
+    e1 = [_one; _zero]
+    e2 = [_zero; _one; _zero]
     n = length(tpoints)
-    W = zeros(n)
-    for i in 1:n
-        W[i] = kernel_function((tpoints[i]-t)/h)/h
+    h = (n^(-1 / 5)) * (n^(-3 / 35)) * ((log(n))^(-1 / 16))
+
+    Wd = similar(data, n, size(data, 1))
+    WT1 = similar(data, n, 2)
+    WT2 = similar(data, n, 3)
+    x = map(tpoints) do _t
+        T1 = construct_t1(_t, tpoints)
+        T2 = construct_t2(_t, tpoints)
+        W = construct_w(_t, tpoints, h, kernel)
+        mul!(Wd, W, data')
+        mul!(WT1, W, T1)
+        mul!(WT2, W, T2)
+        (e2' * ((T2' * WT2) \ T2')) * Wd, (e1' * ((T1' * WT1) \ T1')) * Wd
     end
-    Matrix(Diagonal(W))
-end
-function construct_estimated_solution_and_derivative!(estimated_solution,estimated_derivative,e1,e2,data,kernel_function,tpoints,h,n)
-  for i in 1:n
-      T1 = construct_t1(tpoints[i],tpoints)
-      T2 = construct_t2(tpoints[i],tpoints)
-      W = construct_w(tpoints[i],tpoints,h,kernel_function)
-      estimated_solution[:,i] = e1'*inv(T1'*W*T1)*T1'*W*data'
-      estimated_derivative[:,i] = e2'*inv(T2'*W*T2)T2'*W*data'
-  end
+    estimated_derivative = reduce(hcat, transpose.(first.(x)))
+    estimated_solution = reduce(hcat, transpose.(last.(x)))
+    return estimated_derivative, estimated_solution
 end
 
-function two_stage_method(prob::DiffEqBase.DEProblem,tpoints,data;kernel= :Logistic,
-                          loss_func = L2Loss,mpg_autodiff = false,
-                          verbose = false,verbose_steps = 100,
-                          autodiff_prototype = mpg_autodiff ? zeros(length(prob.p)) : nothing,
-                          autodiff_chunk = mpg_autodiff ? ForwardDiff.Chunk(autodiff_prototype) : nothing)
+function construct_iip_cost_function(f, du, preview_est_sol, preview_est_deriv, tpoints)
+    return function (p, _ = nothing)
+        _du = PreallocationTools.get_tmp(PreallocationTools.DiffCache(du, length(p)), p)
+        vecdu = vec(_du)
+        cost = zero(first(p))
+        for i in 1:length(preview_est_sol)
+            est_sol = preview_est_sol[i]
+            f(_du, est_sol, p, tpoints[i])
+            vecdu .= vec(preview_est_deriv[i]) .- vec(_du)
+            cost += sum(abs2, vecdu)
+        end
+        return cost
+    end
+end
+
+function construct_oop_cost_function(f, du, preview_est_sol, preview_est_deriv, tpoints)
+    return function (p, _ = nothing)
+        cost = zero(first(p))
+        for i in 1:length(preview_est_sol)
+            est_sol = preview_est_sol[i]
+            _du = f(est_sol, p, tpoints[i])
+            cost += sum(abs2, vec(preview_est_deriv[i]) .- vec(_du))
+        end
+        return cost
+    end
+end
+
+"""
+    two_stage_objective(prob::SciMLBase.AbstractDEProblem, tpoints, data,
+        adtype = SciMLBase.NoAD(); kernel = EpanechnikovKernel()) ->
+        SciMLBase.OptimizationFunction
+
+Build an `OptimizationFunction` for the two-stage (non-parametric collocation)
+parameter estimation method.
+
+The two-stage method avoids repeatedly solving the differential equation: it
+first builds a kernel-smoothed estimate of the state trajectory and its
+derivative from `data`, then measures, for a candidate `p`, the squared
+mismatch between the model right-hand side `prob.f` evaluated at the smoothed
+state and the smoothed derivative. It is less accurate than solve-based
+objectives but much faster, and is a good way to get into the neighborhood of
+good parameters before refining with another method.
+
+# Arguments
+
+- `prob`: the `AbstractDEProblem` whose right-hand side is being fit. Both
+  in-place and out-of-place right-hand sides are supported.
+- `tpoints`: the timepoints at which `data` is sampled.
+- `data`: the measured state values used for collocation smoothing.
+- `adtype`: the automatic differentiation choice passed to
+  `OptimizationFunction`. Defaults to `SciMLBase.NoAD()`.
+
+# Keywords
+
+- `kernel`: the collocation smoothing kernel, either a
+  [`CollocationKernel`](@ref) instance or a `Symbol` selecting one of
+  `:Epanechnikov`, `:Uniform`, `:Triangular`, `:Quartic`, `:Triweight`,
+  `:Tricube`, `:Gaussian`, `:Cosine`, `:Logistic`, `:Sigmoid`, and
+  `:Silverman`. Defaults to `EpanechnikovKernel()`.
+
+# Returns
+
+An `OptimizationFunction` wrapping a [`TwoStageCost`](@ref) with `adtype`. The
+returned cost also exposes the smoothed `estimated_solution` and
+`estimated_derivative`.
+
+# Examples
+
+```julia
+objective = two_stage_objective(prob, tpoints, data; kernel = :Triangular)
+cost = objective([1.0])
+```
+"""
+function two_stage_objective(
+        prob::SciMLBase.AbstractDEProblem, tpoints, data,
+        adtype = SciMLBase.NoAD();
+        kernel = EpanechnikovKernel()
+    )
     f = prob.f
-    n = length(tpoints)
-    h = (n^(-1/5))*(n^(-3/35))*((log(n))^(-1/16))
-    estimated_solution = zeros(size(data)[1],n)
-    estimated_derivative = zeros(size(data)[1],n)
     kernel_function = decide_kernel(kernel)
-    e1 = [1;0]
-    e2 = [0;1;0]
-    construct_estimated_solution_and_derivative!(estimated_solution,estimated_derivative,e1,e2,data,kernel_function,tpoints,h,n)
+    estimated_derivative,
+        estimated_solution = construct_estimated_solution_and_derivative!(
+        data,
+        kernel_function,
+        tpoints
+    )
+
     # Step - 2
-    cost_function = function (p)
-        du = similar(prob.u0, promote_type(eltype(prob.u0), eltype(p)))
-        sol = Vector{typeof(du)}(undef,n)
-        f = prob.f
-        for i in 1:n
-          est_sol = @view estimated_solution[:,i]
-          f(du,est_sol,p,tpoints[i])
-          sol[i] = copy(du)
-        end
-        sqrt(sum(abs2,vec(estimated_derivative)[i] - vec(VectorOfArray(sol))[i] for i in 1:length(vec(estimated_derivative))))
-    end
+    preview_est_sol = [
+        @view estimated_solution[:, i]
+            for i in 1:size(estimated_solution, 2)
+    ]
+    preview_est_deriv = [
+        @view estimated_derivative[:, i]
+            for i in 1:size(estimated_solution, 2)
+    ]
 
-    if mpg_autodiff
-      gcfg = ForwardDiff.GradientConfig(cost_function, autodiff_prototype, autodiff_chunk)
-      g! = (x, out) -> ForwardDiff.gradient!(out, cost_function, x, gcfg)
+    cost_function = if isinplace(prob)
+        construct_iip_cost_function(f, prob.u0, preview_est_sol, preview_est_deriv, tpoints)
     else
-      g! = (x, out) -> Calculus.finite_difference!(cost_function,x,out,:central)
-    end
-    if verbose
-      count = 0 # keep track of # function evaluations
-    end
-    cost_function2 = function (p,grad)
-      if length(grad)>0
-        g!(p,grad)
-      end
-      loss_val = cost_function(p)
-      if verbose
-        count::Int += 1
-        if mod(count,verbose_steps) == 0
-          println("Iteration: $count")
-          println("Current Cost: $loss_val")
-          println("Parameters: $p")
-        end
-      end
-      loss_val
+        construct_oop_cost_function(f, prob.u0, preview_est_sol, preview_est_deriv, tpoints)
     end
 
-    return TwoStageCost(cost_function, cost_function2, estimated_solution, estimated_derivative)
+    return OptimizationFunction(
+        TwoStageCost(
+            cost_function, estimated_solution,
+            estimated_derivative
+        ), adtype
+    )
 end
