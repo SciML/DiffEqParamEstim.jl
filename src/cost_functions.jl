@@ -142,6 +142,24 @@ end
     return weight * (observed - previous_observed - predicted + previous_predicted)^2
 end
 
+function _check_l2_sizes(f::L2Loss, sol)
+    nstates = length(sol.u[1])
+    ntimes = length(f.t)
+    if size(f.data, 1) != nstates || size(f.data, 2) != ntimes
+        throw(DimensionMismatch("L2Loss data must have size ($nstates, $ntimes), got $(size(f.data))"))
+    end
+    # A shorter solution (early termination) is still allowed
+    if length(sol.u) > ntimes
+        throw(DimensionMismatch("solution has $(length(sol.u)) saved points but L2Loss has $ntimes timepoints"))
+    end
+    for (name, w) in (("data_weight", f.data_weight), ("differ_weight", f.differ_weight))
+        if w isa AbstractArray && size(w) != size(f.data)
+            throw(DimensionMismatch("$name must have size $(size(f.data)), got $(size(w))"))
+        end
+    end
+    return nothing
+end
+
 function (f::L2Loss)(sol::SciMLBase.AbstractNoTimeSolution)
     data = f.data
     weight = f.data_weight
@@ -188,6 +206,8 @@ function (f::L2Loss)(sol::SciMLBase.AbstractSciMLSolution)
         failure = !SciMLBase.successful_retcode(sol.retcode)
     end
     failure && return Inf
+
+    _check_l2_sizes(f, sol)
 
     sumsq = 0.0
 
