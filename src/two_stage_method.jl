@@ -72,6 +72,26 @@ function construct_w(t, tpoints, h, kernel)
     W = @. calckernel((kernel,), (tpoints - t) / h) / h
     return Diagonal(W)
 end
+
+# A weighted quadratic Vandermonde design needs three distinct offsets.
+function has_quadratic_support(offsets, weights = nothing)
+    first_offset = second_offset = nothing
+    for i in eachindex(offsets)
+        weights !== nothing && iszero(weights[i]) && continue
+        offset = offsets[i]
+        if first_offset === nothing
+            first_offset = offset
+        elseif offset == first_offset
+            continue
+        elseif second_offset === nothing
+            second_offset = offset
+        elseif offset != second_offset
+            return true
+        end
+    end
+    return false
+end
+
 function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
     _one = oneunit(first(data))
     _zero = zero(first(data))
@@ -79,6 +99,7 @@ function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
     e2 = [_zero; _one; _zero]
     n = length(tpoints)
     h = (n^(-1 / 5)) * (n^(-3 / 35)) * ((log(n))^(-1 / 16))
+    can_widen = has_quadratic_support(tpoints)
 
     Wd = similar(data, n, size(data, 1))
     WT1 = similar(data, n, 2)
@@ -87,6 +108,20 @@ function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
         T1 = construct_t1(_t, tpoints)
         T2 = construct_t2(_t, tpoints)
         W = construct_w(_t, tpoints, h, kernel)
+        offsets = @view T1[:, 2]
+        if can_widen && !has_quadratic_support(offsets, W.diag)
+            bandwidth = h
+            max_bandwidth = 2.0 * maximum(abs, offsets)
+            while true
+                next_bandwidth = min(2 * bandwidth, max_bandwidth)
+                if !isfinite(next_bandwidth) || next_bandwidth <= bandwidth
+                    throw(ArgumentError("cannot recover a full-rank local fit at time $(_t)"))
+                end
+                bandwidth = next_bandwidth
+                W = construct_w(_t, tpoints, bandwidth, kernel)
+                has_quadratic_support(offsets, W.diag) && break
+            end
+        end
         mul!(Wd, W, data')
         mul!(WT1, W, T1)
         mul!(WT2, W, T2)
