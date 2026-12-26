@@ -78,19 +78,47 @@ function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
     e1 = [_one; _zero]
     e2 = [_zero; _one; _zero]
     n = length(tpoints)
+    length(unique(tpoints)) >= 3 || throw(ArgumentError("two-stage estimation requires at least three distinct sampling times"))
     h = (n^(-1 / 5)) * (n^(-3 / 35)) * ((log(n))^(-1 / 16))
 
     Wd = similar(data, n, size(data, 1))
     WT1 = similar(data, n, 2)
     WT2 = similar(data, n, 3)
-    x = map(tpoints) do _t
-        T1 = construct_t1(_t, tpoints)
-        T2 = construct_t2(_t, tpoints)
-        W = construct_w(_t, tpoints, h, kernel)
-        mul!(Wd, W, data')
-        mul!(WT1, W, T1)
-        mul!(WT2, W, T2)
-        (e2' * ((T2' * WT2) \ T2')) * Wd, (e1' * ((T1' * WT1) \ T1')) * Wd
+    x = map(enumerate(tpoints)) do (index, _t)
+        local_h = h
+        offsets = tpoints .- _t
+        W = construct_w(_t, tpoints, local_h, kernel)
+        local design, scale
+        while true
+            scale = maximum(abs(offsets[i]) for i in eachindex(offsets) if !iszero(W[i, i]); init = zero(local_h))
+            iszero(scale) && (scale = maximum(abs, offsets))
+            scale = min(scale, local_h)
+            scaled = offsets ./ scale
+            design = hcat(ones(eltype(scaled), n), scaled, scaled .^ 2)
+            if rank(design' * W * design; rtol = cbrt(eps(eltype(design)))) == 3
+                break
+            end
+            next_h = 2 * local_h
+            isfinite(next_h) && next_h > local_h || throw(ArgumentError("kernel cannot produce a full-rank quadratic fit for these sampling times"))
+            local_h = next_h
+            W = construct_w(_t, tpoints, local_h, kernel)
+        end
+        T1 = design[:, 1:2]
+        T2 = design
+        centered_data = data .- data[:, index]
+        if all(w -> w >= 0, W.diag)
+            sqrt_w = Diagonal(sqrt.(W.diag))
+            weighted_data = sqrt_w * centered_data'
+            derivative = (e2' * ((sqrt_w * T2) \ weighted_data)) / scale
+            solution = (e1' * ((sqrt_w * T1) \ weighted_data)) .+ data[:, index]'
+        else
+            mul!(Wd, W, centered_data')
+            mul!(WT1, W, T1)
+            mul!(WT2, W, T2)
+            derivative = (e2' * ((T2' * WT2) \ (T2' * Wd))) / scale
+            solution = (e1' * ((T1' * WT1) \ (T1' * Wd))) .+ data[:, index]'
+        end
+        derivative, solution
     end
     estimated_derivative = reduce(hcat, transpose.(first.(x)))
     estimated_solution = reduce(hcat, transpose.(last.(x)))
