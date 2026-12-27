@@ -5,8 +5,7 @@ import Dierckx
 using PenaltyFunctions: L2Penalty, value
 using RecursiveArrayTools: VectorOfArray
 using Distributions: UnivariateDistribution, logpdf
-using Base: transpose
-using LinearAlgebra: Diagonal, mul!
+using LinearAlgebra: SingularException
 using SciMLBase: EnsembleProblem, OptimizationFunction, ReturnCode, isinplace, remake
 using Statistics: mean
 using StatsAPI: loglikelihood
