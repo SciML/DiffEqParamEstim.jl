@@ -145,15 +145,8 @@ end
 function (f::L2Loss)(sol::SciMLBase.AbstractNoTimeSolution)
     data = f.data
     weight = f.data_weight
-    diff_weight = f.differ_weight
-    colloc_grad = f.colloc_grad
-    dudt = f.dudt
 
-    if sol isa SciMLBase.AbstractEnsembleSolution
-        failure = any(!SciMLBase.successful_retcode(s.retcode) for s in sol.u)
-    else
-        failure = !SciMLBase.successful_retcode(sol.retcode)
-    end
+    failure = !SciMLBase.successful_retcode(sol.retcode)
     failure && return Inf
 
     sumsq = 0.0
@@ -182,11 +175,7 @@ function (f::L2Loss)(sol::SciMLBase.AbstractSciMLSolution)
     colloc_grad = f.colloc_grad
     dudt = f.dudt
 
-    if sol isa SciMLBase.AbstractEnsembleSolution
-        failure = any(!SciMLBase.successful_retcode(s.retcode) for s in sol.u)
-    else
-        failure = !SciMLBase.successful_retcode(sol.retcode)
-    end
+    failure = !SciMLBase.successful_retcode(sol.retcode)
     failure && return Inf
 
     sumsq = 0.0
@@ -369,11 +358,7 @@ end
 
 function (f::LogLikeLoss)(sol::SciMLBase.AbstractSciMLSolution)
     distributions = f.data_distributions
-    if sol isa SciMLBase.AbstractEnsembleSolution
-        failure = any(!SciMLBase.successful_retcode(s.retcode) for s in sol.u)
-    else
-        failure = !SciMLBase.successful_retcode(sol.retcode)
-    end
+    failure = !SciMLBase.successful_retcode(sol.retcode)
     failure && return Inf
     ll = 0.0
 
