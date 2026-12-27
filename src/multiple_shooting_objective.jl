@@ -1,20 +1,5 @@
 export multiple_shooting_objective
 
-function generate_loss_func(loss, t, i)
-    new_loss = nothing
-    if loss isa L2Loss && i == 1
-        new_loss = L2Loss(t, loss.data[:, i:(i + length(t))])
-    elseif loss isa L2Loss
-        i = (i - 1) * length(t)
-        if i + length(t) < size(loss.data)[2]
-            new_loss = L2Loss(t, loss.data[:, i:(i + length(t))])
-        else
-            new_loss = L2Loss(t, loss.data[:, i:size(loss.data)[2]])
-        end
-    end
-    return new_loss
-end
-
 struct Merged_Solution{T1, T2, T3}
     u::T1
     t::T2
