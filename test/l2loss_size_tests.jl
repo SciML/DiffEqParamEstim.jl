@@ -1,4 +1,5 @@
 using DiffEqParamEstim, OrdinaryDiffEq, Test
+using SciMLBase: DiscreteCallback, terminate!
 
 @testset "L2Loss size checks" begin
     function f(du, u, p, t)
