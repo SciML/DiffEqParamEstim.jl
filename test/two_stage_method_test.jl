@@ -57,6 +57,12 @@ DiffEqParamEstim.calckernel(::OffsetKernel, t) = iszero(t) ? oftype(t, 1.0e-40) 
         @test states ≈ observations
     end
 
+    mixed_times = Float32.(100 .* range(0.0, 1.0; length = 17) .^ 4)
+    mixed_data = reshape(1 .+ 2.0 .* mixed_times, 1, :)
+    rates, states = @inferred estimate(mixed_data, ContractKernel(), mixed_times)
+    @test rates ≈ fill(2.0, 1, length(mixed_times))
+    @test states ≈ mixed_data
+
     times = collect(range(0.0, 1.0; length = 41))
     observations = reshape(1 .+ 2 .* times, 1, :)
     @test derivative(0.0) do scale

@@ -103,9 +103,10 @@ function collocation_data_moments(data, r, center, scale, kernel, tpoints, t, h,
         dt = time - t
         w = calckernel(kernel, dt / h) / h
         y = convert(eltype(data), w * (conj(data[r, j]) / scale - center))
+        first_moment = dt * y
         y0 += y
-        y1 += dt * y
-        y2 += dt^2 * y
+        y1 += first_moment
+        y2 += dt * first_moment
     end
     return y0, y1, y2
 end
@@ -128,11 +129,11 @@ function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
         fill!(moments, z)
         for (j, time) in enumerate(tpoints)
             dt = time - t
-            dt2 = dt^2
             w = calckernel(kernel, dt / h) / h
             w0 = convert(D, w)
             w1 = convert(D, w * dt)
-            w2 = convert(D, w * dt2)
+            # Form the second moment at the precision of the weighted term.
+            w2 = convert(D, dt * (dt * w))
             weight = abs(w0)
             if weight > center_weight || (j == i && weight == center_weight)
                 center_idx, center_weight = j, weight
@@ -141,12 +142,13 @@ function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
             s1 += w1
             s2 += w2
             s3 += dt * w2
-            s4 += dt2 * w2
+            s4 += dt * (dt * w2)
             for r in 1:m
                 y = convert(D, w * conj(data[r, j] - data[r, i]))
+                first_moment = dt * y
                 moments[r, 1] += y
-                moments[r, 2] += dt * y
-                moments[r, 3] += dt2 * y
+                moments[r, 2] += first_moment
+                moments[r, 3] += dt * first_moment
             end
         end
 
