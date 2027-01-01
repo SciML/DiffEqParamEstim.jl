@@ -100,8 +100,8 @@ end
     @test states[1, 6] ≈ 2.0
 
     peak_times = Float32[0, 0.25, 0.5]
-    peak_data = reshape(Float32[0, 1e8, 2], 1, :)
-    peak_problem = ODEProblem((u, p, t) -> p, Float32[0], (0f0, 0.5f0), Float32[4])
+    peak_data = reshape(Float32[0, 1.0e8, 2], 1, :)
+    peak_problem = ODEProblem((u, p, t) -> p, Float32[0], (0.0f0, 0.5f0), Float32[4])
     peak_objective = two_stage_objective(peak_problem, peak_times, peak_data)
     @test peak_objective.f.estimated_derivative[1, 2] ≈ 4
 
