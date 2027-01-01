@@ -46,6 +46,7 @@ SafeTestsets = "0.1"
 SciMLBase = "3.21"
 SciMLSensitivity = "7.80"
 SciMLTesting = "2.4"
+SparseArrays = "1.10"
 SteadyStateDiffEq = "2"
 Statistics = "1.10"
 StatsAPI = "1.8.0"
@@ -74,6 +75,7 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 SafeTestsets = "1bc83da4-3b8d-516f-aca4-4fe02f6d838f"
 SciMLSensitivity = "1ed8b502-d754-442c-8d5d-10ac956f44a1"
 SciMLTesting = "09d9d899-5365-40a9-917a-5f67fddea283"
+SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 SteadyStateDiffEq = "9672c7b4-1e72-59bd-8a11-6ac3964bc41f"
 StochasticDiffEq = "789caeaf-c7a9-5a7d-9973-96adeb23e2a0"
 Sundials = "c3572dad-4567-51f8-b174-8c6c989267f4"
@@ -81,5 +83,5 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
 [targets]
-test = ["Symbolics", "Test", "DelayDiffEq", "ForwardDiff", "LineSearches", "Logging", "NLopt", "Optim", "Optimization", "OptimizationBase", "OptimizationBBO", "OptimizationNLopt", "OptimizationOptimJL", "OrdinaryDiffEq", "OrdinaryDiffEqBDF", "Random", "SafeTestsets", "SciMLSensitivity", "SciMLTesting", "StochasticDiffEq", "SteadyStateDiffEq", "Sundials", "Zygote"]
+test = ["Symbolics", "Test", "DelayDiffEq", "ForwardDiff", "LineSearches", "Logging", "NLopt", "Optim", "Optimization", "OptimizationBase", "OptimizationBBO", "OptimizationNLopt", "OptimizationOptimJL", "OrdinaryDiffEq", "OrdinaryDiffEqBDF", "Random", "SafeTestsets", "SciMLSensitivity", "SciMLTesting", "SparseArrays", "StochasticDiffEq", "SteadyStateDiffEq", "Sundials", "Zygote"]
 
