@@ -62,38 +62,230 @@ function decide_kernel(kernel::Symbol)
     end
 end
 
-function construct_t1(t, tpoints)
-    return hcat(ones(eltype(tpoints), length(tpoints)), tpoints .- t)
-end
-function construct_t2(t, tpoints)
-    return hcat(ones(eltype(tpoints), length(tpoints)), tpoints .- t, (tpoints .- t) .^ 2)
-end
-function construct_w(t, tpoints, h, kernel)
-    W = @. calckernel((kernel,), (tpoints - t) / h) / h
-    return Diagonal(W)
-end
-function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
-    _one = oneunit(first(data))
-    _zero = zero(first(data))
-    e1 = [_one; _zero]
-    e2 = [_zero; _one; _zero]
-    n = length(tpoints)
-    h = (n^(-1 / 5)) * (n^(-3 / 35)) * ((log(n))^(-1 / 16))
+replace_tuple_entry(values, value, i) = ntuple(j -> j == i ? value : values[j], Val(length(values)))
 
-    Wd = similar(data, n, size(data, 1))
-    WT1 = similar(data, n, 2)
-    WT2 = similar(data, n, 3)
-    x = map(tpoints) do _t
-        T1 = construct_t1(_t, tpoints)
-        T2 = construct_t2(_t, tpoints)
-        W = construct_w(_t, tpoints, h, kernel)
-        mul!(Wd, W, data')
-        mul!(WT1, W, T1)
-        mul!(WT2, W, T2)
-        (e2' * ((T2' * WT2) \ T2')) * Wd, (e1' * ((T1' * WT1) \ T1')) * Wd
+function collocation_weights(rows)
+    n = length(rows)
+    m = length(first(rows))
+    for j in 1:n
+        pivot = j
+        for i in (j + 1):n
+            if abs(rows[i][j]) > abs(rows[pivot][j])
+                pivot = i
+            end
+        end
+        iszero(rows[pivot][j]) && throw(SingularException(j))
+        row = rows[pivot]
+        rows = replace_tuple_entry(replace_tuple_entry(rows, rows[j], pivot), row, j)
+        for i in (j + 1):n
+            other = rows[i]
+            scale = other[j] / row[j]
+            reduced = ntuple(k -> other[k] - scale * row[k], Val(m))
+            rows = replace_tuple_entry(rows, reduced, i)
+        end
     end
-    estimated_derivative = reduce(hcat, transpose.(first.(x)))
-    estimated_solution = reduce(hcat, transpose.(last.(x)))
+    z = zero(first(first(rows)))
+    coeffs = ntuple(_ -> z, Val(n))
+    for j in n:-1:1
+        row = rows[j]
+        value = row[m]
+        for k in (j + 1):n
+            value -= row[k] * coeffs[k]
+        end
+        coeffs = replace_tuple_entry(coeffs, value / row[j], j)
+    end
+    return coeffs
+end
+
+function collocation_data_moments(data, r, center, scale, tpoints, t, weights, z::T) where {T}
+    y0 = y1 = y2 = z
+    for (j, time) in enumerate(tpoints)
+        dt = time - t
+        y = convert(T, weights[j] * (conj(data[r, j]) / scale - center))
+        first_moment = dt * y
+        y0 += y
+        y1 += first_moment
+        y2 += dt * first_moment
+    end
+    return y0, y1, y2
+end
+
+function collocation_coefficients(w, dt, a, b, c, d, e)
+    return w * a + (w * dt) * b, w * c + (w * dt) * d + (dt * (dt * w)) * e
+end
+
+function collocation_weighted_data_sums(
+        data, r, scale, tpoints, t, weights, a, b, c, d, e, z::T
+    ) where {T}
+    solution = derivative = z
+    for (j, time) in enumerate(tpoints)
+        solution_weight, derivative_weight = collocation_coefficients(
+            weights[j], time - t, a, b, c, d, e
+        )
+        y = convert(T, conj(data[r, j]) / scale)
+        solution += solution_weight * y
+        derivative += derivative_weight * y
+    end
+    return solution, derivative
+end
+
+function construct_estimated_solution_and_derivative!(data, kernel, tpoints)
+    D = typeof(first(data))
+    T = float(promote_type(D, eltype(tpoints)))
+    m = size(data, 1)
+    n = length(tpoints)
+    size(data, 2) == n || throw(DimensionMismatch("data must have one column per timepoint"))
+    h = (n^(-1 / 5)) * (n^(-3 / 35)) * ((log(n))^(-1 / 16))
+    work_data = data isa DenseArray ? data : Matrix(data)
+    estimated_derivative = Matrix{T}(undef, m, n)
+    estimated_solution = Matrix{T}(undef, m, n)
+    moments = Matrix{T}(undef, m, 3)
+    z, o = zero(T), oneunit(T)
+    weights = Vector{T}(undef, n)
+    raw_solution = Vector{T}(undef, m)
+    raw_derivative = Vector{T}(undef, m)
+    use_centered = Vector{Bool}(undef, m)
+    mixed_signs = Vector{Bool}(undef, m)
+    centered_rows = Int[]
+    risk_rows = Int[]
+    centered_input = D <: AbstractFloat
+    R = real(float(D))
+    small_magnitudes = Vector{R}(undef, m)
+    large_magnitudes = Vector{R}(undef, m)
+
+    if centered_input
+        for r in 1:m
+            small = typemax(R)
+            large = zero(R)
+            positive = negative = false
+            for j in 1:n
+                value = work_data[r, j]
+                magnitude = abs(value)
+                if !iszero(magnitude)
+                    small = min(small, magnitude)
+                    large = max(large, magnitude)
+                    positive |= value > zero(value)
+                    negative |= value < zero(value)
+                end
+            end
+            small_magnitudes[r] = small
+            large_magnitudes[r] = large
+            mixed_signs[r] = positive && negative
+        end
+    end
+
+    for (i, t) in enumerate(tpoints)
+        s0 = s1 = s2 = s3 = s4 = z
+        center_idx, center_weight = i, zero(abs(z))
+        fill!(moments, z)
+        fill!(use_centered, centered_input)
+        empty!(risk_rows)
+        for (j, time) in enumerate(tpoints)
+            dt = time - t
+            w = calckernel(kernel, dt / h) / h
+            w0 = convert(T, w)
+            w1 = convert(T, w * dt)
+            # Form the second moment at the precision of the weighted term.
+            w2 = convert(T, dt * (dt * w))
+            weight = abs(w0)
+            if weight > center_weight || (j == i && weight == center_weight)
+                center_idx, center_weight = j, weight
+            end
+            weights[j] = w0
+            s0 += w0
+            s1 += w1
+            s2 += w2
+            s3 += dt * w2
+            s4 += dt * (dt * w2)
+        end
+
+        if centered_input
+            for r in 1:m
+                center_value = work_data[r, center_idx]
+                center_magnitude = abs(center_value)
+                at_risk = if iszero(center_magnitude)
+                    !iszero(large_magnitudes[r])
+                else
+                    mixed_signs[r] ||
+                        center_magnitude > 2 * small_magnitudes[r] ||
+                        large_magnitudes[r] > 2 * center_magnitude
+                end
+                if at_risk
+                    use_centered[r] = false
+                    push!(risk_rows, r)
+                end
+            end
+            empty!(centered_rows)
+            for r in 1:m
+                if use_centered[r]
+                    push!(centered_rows, r)
+                end
+            end
+            for (j, time) in enumerate(tpoints)
+                dt = time - t
+                w = weights[j]
+                for r in centered_rows
+                    y = w * conj(work_data[r, j] - work_data[r, center_idx])
+                    first_moment = dt * y
+                    moments[r, 1] += y
+                    moments[r, 2] += first_moment
+                    moments[r, 3] += dt * first_moment
+                end
+            end
+        else
+            append!(risk_rows, 1:m)
+        end
+
+        a, b = collocation_weights(((s0, s1, o), (s1, s2, z)))
+        c, d, e = collocation_weights(((s0, s1, s2, z), (s1, s2, s3, o), (s2, s3, s4, z)))
+        if !isempty(risk_rows)
+            fill!(raw_solution, z)
+            fill!(raw_derivative, z)
+            for (j, time) in enumerate(tpoints)
+                solution_weight, derivative_weight = collocation_coefficients(
+                    weights[j], time - t, a, b, c, d, e
+                )
+                for r in risk_rows
+                    y = convert(T, conj(work_data[r, j]))
+                    raw_solution[r] += solution_weight * y
+                    raw_derivative[r] += derivative_weight * y
+                end
+            end
+        end
+
+        for r in 1:m
+            center = conj(work_data[r, center_idx])
+            if use_centered[r]
+                y0, y1, y2 = moments[r, 1], moments[r, 2], moments[r, 3]
+                if isfinite(y0) && isfinite(y1) && isfinite(y2)
+                    estimated_solution[r, i] = center + (a * y0 + b * y1)
+                    estimated_derivative[r, i] = c * y0 + d * y1 + e * y2
+                else
+                    scale = maximum(abs, @view(work_data[r, :]))
+                    scaled_center = center / scale
+                    y0, y1, y2 = collocation_data_moments(
+                        work_data, r, scaled_center, scale, tpoints, t, weights, z
+                    )
+                    estimated_solution[r, i] = scale * (scaled_center + (a * y0 + b * y1))
+                    estimated_derivative[r, i] = scale * (c * y0 + d * y1 + e * y2)
+                end
+            else
+                solution = raw_solution[r]
+                derivative = raw_derivative[r]
+                if isfinite(solution) && isfinite(derivative)
+                    estimated_solution[r, i] = solution
+                    estimated_derivative[r, i] = derivative
+                else
+                    scale = maximum(abs, @view(work_data[r, :]))
+                    solution, derivative = collocation_weighted_data_sums(
+                        work_data, r, scale, tpoints, t, weights, a, b, c, d, e, z
+                    )
+                    estimated_solution[r, i] = scale * solution
+                    estimated_derivative[r, i] = scale * derivative
+                end
+            end
+        end
+    end
     return estimated_derivative, estimated_solution
 end
 
