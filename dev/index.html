@@ -10,11 +10,11 @@ Pkg.add(&quot;DiffEqParamEstim&quot;)</code></pre><h2 id="Contributing"><a class
   <span class="sgr90">[429524aa] </span>Optim v2.3.2
   <span class="sgr90">[7f7a1694] </span>Optimization v5.9.3
   <span class="sgr90">[3e6eede4] </span>OptimizationBBO v0.4.18
-  <span class="sgr90">[fd9f6733] </span>OptimizationMOI v1.6.4
+  <span class="sgr90">[fd9f6733] </span>OptimizationMOI v1.6.5
   <span class="sgr90">[4e6fcdb7] </span>OptimizationNLopt v0.3.23
   <span class="sgr90">[36348300] </span>OptimizationOptimJL v0.4.27
   <span class="sgr90">[91a5bcdd] </span>Plots v1.41.11
-  <span class="sgr90">[731186ca] </span>RecursiveArrayTools v4.8.1
+  <span class="sgr90">[731186ca] </span>RecursiveArrayTools v4.8.2
   <span class="sgr90">[a6db7da4] </span>SciMLLogging v2.1.2
   <span class="sgr90">[789caeaf] </span>StochasticDiffEq v7.2.1
   <span class="sgr90">[e88e6eb3] </span>Zygote v0.7.25</code></pre></details><details><summary>and using this machine and Julia version.</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Julia Version 1.13.6
@@ -23,9 +23,9 @@ Build Info:
   Official https://julialang.org release
 Platform Info:
   OS: Linux (x86_64-linux-gnu)
-  CPU: 128 × AMD EPYC 7513 32-Core Processor
+  CPU: 128 × AMD EPYC 9354 32-Core Processor
   WORD_SIZE: 64
-  LLVM: libLLVM-20.1.8 (ORCJIT, znver3)
+  LLVM: libLLVM-20.1.8 (ORCJIT, znver4)
   GC: Built with stock GC
 Threads: 1 default, 1 interactive, 1 GC (on 4 virtual cores)
 Environment:
@@ -50,7 +50,7 @@ Environment:
   <span class="sgr90">[caf10ac8] </span>BipartiteGraphs v0.1.17
   <span class="sgr90">[a134a8b2] </span>BlackBoxOptim v0.6.17
   <span class="sgr90">[8e7c35d0] </span>BlockArrays v1.11.0
-  <span class="sgr90">[70df07ce] </span>BracketingNonlinearSolve v1.17.0
+  <span class="sgr90">[70df07ce] </span>BracketingNonlinearSolve v1.17.1
   <span class="sgr90">[fa961155] </span>CEnum v1.0.0
   <span class="sgr90">[082447d4] </span>ChainRules v1.74.17
   <span class="sgr90">[d360d2e6] </span>ChainRulesCore v1.27.1
@@ -78,8 +78,8 @@ Environment:
   <span class="sgr90">[8bb1440f] </span>DelimitedFiles v1.9.1
   <span class="sgr90">[39dd38d3] </span>Dierckx v0.5.4
   <span class="sgr90">[2b5f629d] </span>DiffEqBase v7.23.6
-  <span class="sgr90">[459566f4] </span>DiffEqCallbacks v4.20.5
-  <span class="sgr90">[77a26b50] </span>DiffEqNoiseProcess v5.36.8
+  <span class="sgr90">[459566f4] </span>DiffEqCallbacks v4.20.6
+  <span class="sgr90">[77a26b50] </span>DiffEqNoiseProcess v5.36.9
   <span class="sgr90">[1130ab10] </span>DiffEqParamEstim v2.7.3 `~/_work/DiffEqParamEstim.jl/DiffEqParamEstim.jl`
   <span class="sgr90">[163ba53b] </span>DiffResults v1.1.0
   <span class="sgr90">[b552c78f] </span>DiffRules v1.18.1
@@ -130,7 +130,7 @@ Environment:
   <span class="sgr90">[ae98c720] </span>Jieko v0.2.1
   <span class="sgr90">[ccbc3e58] </span>JumpProcesses v10.3.0
   <span class="sgr90">[ba0b0d4f] </span>Krylov v0.10.14
-  <span class="sgr90">[2faa5264] </span>LHLFactorization v2.6.1
+  <span class="sgr90">[2faa5264] </span>LHLFactorization v2.6.2
   <span class="sgr90">[b964fa9f] </span>LaTeXStrings v1.4.1
 <span class="sgr33">⌅</span> <span class="sgr90">[23fbe1c1] </span>Latexify v0.16.18
   <span class="sgr90">[0e77f7df] </span>LazilyInitializedFields v1.3.0
@@ -138,17 +138,17 @@ Environment:
   <span class="sgr90">[1d6d02ad] </span>LeftChildRightSiblingTrees v0.3.0
   <span class="sgr90">[87fe0de2] </span>LineSearch v0.1.26
   <span class="sgr90">[d3d80556] </span>LineSearches v7.8.2
-  <span class="sgr90">[7ed4a6bd] </span>LinearSolve v5.26.11
+  <span class="sgr90">[7ed4a6bd] </span>LinearSolve v5.26.18
   <span class="sgr90">[2ab3a3ac] </span>LogExpFunctions v1.0.6
   <span class="sgr90">[e6f89c97] </span>LoggingExtras v1.3.0
   <span class="sgr90">[1914dd2f] </span>MacroTools v0.5.17
   <span class="sgr90">[d0879d2d] </span>MarkdownAST v0.1.3
-  <span class="sgr90">[a3da1e36] </span>MatchMaker v1.3.4
+  <span class="sgr90">[a3da1e36] </span>MatchMaker v1.3.5
   <span class="sgr90">[b8f27783] </span>MathOptInterface v1.56.1
   <span class="sgr90">[bb5d69b7] </span>MaybeInplace v0.1.10
   <span class="sgr90">[442fdcdd] </span>Measures v0.3.3
   <span class="sgr90">[e1d29d7a] </span>Missings v1.2.1
-  <span class="sgr90">[7771a370] </span>ModelingToolkitBase v1.86.5
+  <span class="sgr90">[7771a370] </span>ModelingToolkitBase v1.86.6
   <span class="sgr90">[2e0e35c7] </span>Moshi v0.3.13
   <span class="sgr90">[46d2c3a1] </span>MuladdMacro v0.2.9
   <span class="sgr90">[102ac46a] </span>MultivariatePolynomials v0.6.7
@@ -157,16 +157,16 @@ Environment:
   <span class="sgr90">[76087f3c] </span>NLopt v1.3.0
   <span class="sgr90">[77ba4419] </span>NaNMath v1.2.0
   <span class="sgr90">[8913a72c] </span>NonlinearSolve v4.34.2
-  <span class="sgr90">[be0214bd] </span>NonlinearSolveBase v2.59.6
+  <span class="sgr90">[be0214bd] </span>NonlinearSolveBase v2.60.1
   <span class="sgr90">[5959db7a] </span>NonlinearSolveFirstOrder v2.11.5
-  <span class="sgr90">[9a2c21bd] </span>NonlinearSolveQuasiNewton v1.17.2
+  <span class="sgr90">[9a2c21bd] </span>NonlinearSolveQuasiNewton v1.17.3
   <span class="sgr90">[26075421] </span>NonlinearSolveSpectralMethods v1.9.1
   <span class="sgr90">[6fe1bfb0] </span>OffsetArrays v1.18.0
   <span class="sgr90">[429524aa] </span>Optim v2.3.2
   <span class="sgr90">[7f7a1694] </span>Optimization v5.9.3
   <span class="sgr90">[3e6eede4] </span>OptimizationBBO v0.4.18
-  <span class="sgr90">[bca83a33] </span>OptimizationBase v5.11.2
-  <span class="sgr90">[fd9f6733] </span>OptimizationMOI v1.6.4
+  <span class="sgr90">[bca83a33] </span>OptimizationBase v5.11.6
+  <span class="sgr90">[fd9f6733] </span>OptimizationMOI v1.6.5
   <span class="sgr90">[4e6fcdb7] </span>OptimizationNLopt v0.3.23
   <span class="sgr90">[36348300] </span>OptimizationOptimJL v0.4.27
   <span class="sgr90">[bac558e1] </span>OrderedCollections v2.0.3
@@ -176,7 +176,7 @@ Environment:
   <span class="sgr90">[50262376] </span>OrdinaryDiffEqDefault v2.6.4
   <span class="sgr90">[4302a76b] </span>OrdinaryDiffEqDifferentiation v3.16.5
   <span class="sgr90">[127b3ac7] </span>OrdinaryDiffEqNonlinearSolve v2.13.2
-  <span class="sgr90">[43230ef6] </span>OrdinaryDiffEqRosenbrock v2.9.6
+  <span class="sgr90">[43230ef6] </span>OrdinaryDiffEqRosenbrock v2.9.7
   <span class="sgr90">[b4bd8bb3] </span>OrdinaryDiffEqRosenbrockTableaus v2.4.3
   <span class="sgr90">[2d112036] </span>OrdinaryDiffEqSDIRK v2.11.4
   <span class="sgr90">[b1df2697] </span>OrdinaryDiffEqTsit5 v2.2.1
@@ -189,7 +189,7 @@ Environment:
   <span class="sgr90">[91a5bcdd] </span>Plots v1.41.11
   <span class="sgr90">[e409e4f3] </span>PoissonRandom v0.4.17
   <span class="sgr90">[85a6dd25] </span>PositiveFactorizations v0.2.4
-  <span class="sgr90">[d236fae5] </span>PreallocationTools v1.8.0
+  <span class="sgr90">[d236fae5] </span>PreallocationTools v1.8.1
   <span class="sgr90">[aea7be01] </span>PrecompileTools v1.4.0
   <span class="sgr90">[21216c6a] </span>Preferences v1.6.1
   <span class="sgr90">[08abe8d2] </span>PrettyTables v3.5.1
@@ -198,14 +198,14 @@ Environment:
   <span class="sgr90">[92933f4c] </span>ProgressMeter v1.13.0
   <span class="sgr90">[43287f4e] </span>PtrArrays v1.4.0
   <span class="sgr90">[0c0d3e7f] </span>PureKLU v1.8.1
-  <span class="sgr90">[1fd47b50] </span>QuadGK v2.11.3
+  <span class="sgr90">[1fd47b50] </span>QuadGK v2.11.4
   <span class="sgr90">[a3311ec8] </span>ReactantCore v0.1.29
   <span class="sgr90">[988b38a3] </span>ReadOnlyArrays v0.2.0
   <span class="sgr90">[795d4caa] </span>ReadOnlyDicts v1.0.1
   <span class="sgr90">[c1ae055f] </span>RealDot v0.1.0
   <span class="sgr90">[3cdcf5f2] </span>RecipesBase v1.4.0
   <span class="sgr90">[01d81517] </span>RecipesPipeline v0.6.12
-  <span class="sgr90">[731186ca] </span>RecursiveArrayTools v4.8.1
+  <span class="sgr90">[731186ca] </span>RecursiveArrayTools v4.8.2
   <span class="sgr90">[189a3867] </span>Reexport v1.2.2
   <span class="sgr90">[2792f1a3] </span>RegistryInstances v0.1.0
   <span class="sgr90">[05181044] </span>RelocatableFolders v1.0.1
@@ -213,13 +213,13 @@ Environment:
   <span class="sgr90">[ae5879a3] </span>ResettableStacks v1.4.2
   <span class="sgr90">[9fe22ead] </span>RespecializeParams v1.3.1
   <span class="sgr90">[79098fc4] </span>Rmath v0.9.0
-  <span class="sgr90">[f2b01f46] </span>Roots v3.0.18
+  <span class="sgr90">[f2b01f46] </span>Roots v3.0.19
   <span class="sgr90">[7e49a35a] </span>RuntimeGeneratedFunctions v0.5.29
-  <span class="sgr90">[9dfe8606] </span>SCCNonlinearSolve v1.17.3
-  <span class="sgr90">[0bca4576] </span>SciMLBase v3.63.11
+  <span class="sgr90">[9dfe8606] </span>SCCNonlinearSolve v1.17.4
+  <span class="sgr90">[0bca4576] </span>SciMLBase v3.66.0
   <span class="sgr90">[19f34311] </span>SciMLJacobianOperators v0.1.21
   <span class="sgr90">[a6db7da4] </span>SciMLLogging v2.1.2
-  <span class="sgr90">[c0aeaf25] </span>SciMLOperators v1.32.1
+  <span class="sgr90">[c0aeaf25] </span>SciMLOperators v1.32.3
   <span class="sgr90">[431bcebd] </span>SciMLPublic v1.3.2
   <span class="sgr90">[53ae85a6] </span>SciMLStructures v1.10.7
   <span class="sgr90">[7e506255] </span>ScopedValues v1.6.2
@@ -247,21 +247,21 @@ Environment:
   <span class="sgr90">[19c5a474] </span>StochasticDiffEqCore v2.2.8
   <span class="sgr90">[0520c28c] </span>StochasticDiffEqHighOrder v2.3.0
   <span class="sgr90">[ebf54054] </span>StochasticDiffEqIIF v2.1.2
-  <span class="sgr90">[5080b986] </span>StochasticDiffEqImplicit v2.4.0
+  <span class="sgr90">[5080b986] </span>StochasticDiffEqImplicit v2.4.1
   <span class="sgr90">[aefaaa88] </span>StochasticDiffEqLeaping v2.1.2
   <span class="sgr90">[90dbc90e] </span>StochasticDiffEqLevyArea v2.1.1
   <span class="sgr90">[d15fe365] </span>StochasticDiffEqLowOrder v2.1.0
   <span class="sgr90">[8c95a807] </span>StochasticDiffEqMilstein v2.2.0
   <span class="sgr90">[db241ea8] </span>StochasticDiffEqROCK v2.2.0
   <span class="sgr90">[49714585] </span>StochasticDiffEqRODE v2.2.3
-  <span class="sgr90">[af2a2fcd] </span>StochasticDiffEqWeak v2.3.1
+  <span class="sgr90">[af2a2fcd] </span>StochasticDiffEqWeak v2.3.2
   <span class="sgr90">[892a3eda] </span>StringManipulation v0.6.1
   <span class="sgr90">[09ab397b] </span>StructArrays v0.7.5
   <span class="sgr90">[ec057cc2] </span>StructUtils v2.13.1
   <span class="sgr90">[2efcf032] </span>SymbolicIndexingInterface v0.3.63
-  <span class="sgr90">[19f23fe9] </span>SymbolicLimits v1.3.7
-  <span class="sgr90">[d1185830] </span>SymbolicUtils v4.60.0
-  <span class="sgr90">[0c5d862f] </span>Symbolics v7.56.4
+  <span class="sgr90">[19f23fe9] </span>SymbolicLimits v1.3.8
+  <span class="sgr90">[d1185830] </span>SymbolicUtils v4.61.4
+  <span class="sgr90">[0c5d862f] </span>Symbolics v7.56.11
   <span class="sgr90">[3783bdb8] </span>TableTraits v1.0.1
   <span class="sgr90">[bd369af6] </span>Tables v1.14.0
   <span class="sgr90">[ed4db957] </span>TaskLocalValues v0.1.3
@@ -414,4 +414,4 @@ Environment:
   <span class="sgr90">[8e850b90] </span>libblastrampoline_jll v5.15.0+0
   <span class="sgr90">[8e850ede] </span>nghttp2_jll v1.72.0+0
   <span class="sgr90">[3f19e933] </span>p7zip_jll v17.8.5+0
-<span class="sgr36"><span class="sgr1">Info</span></span> Packages marked with <span class="sgr33">⌅</span> have new versions available but compatibility constraints restrict them from upgrading. To see why use `status --outdated -m`</code></pre></details><p>You can also download the <a href="https://github.com/SciML/DiffEqParamEstim.jl/tree/gh-pages/v2.7.3/assets/Manifest.toml">manifest</a> file and the <a href="https://github.com/SciML/DiffEqParamEstim.jl/tree/gh-pages/v2.7.3/assets/Project.toml">project</a> file.</p></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="getting_started/">Getting Started with Optimization-Based ODE Parameter Estimation »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 29 December 2026 21:53">Tuesday 29 December 2026</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+<span class="sgr36"><span class="sgr1">Info</span></span> Packages marked with <span class="sgr33">⌅</span> have new versions available but compatibility constraints restrict them from upgrading. To see why use `status --outdated -m`</code></pre></details><p>You can also download the <a href="https://github.com/SciML/DiffEqParamEstim.jl/tree/gh-pages/v2.7.3/assets/Manifest.toml">manifest</a> file and the <a href="https://github.com/SciML/DiffEqParamEstim.jl/tree/gh-pages/v2.7.3/assets/Project.toml">project</a> file.</p></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="getting_started/">Getting Started with Optimization-Based ODE Parameter Estimation »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 1 January 2027 06:43">Friday 1 January 2027</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
